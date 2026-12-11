@@ -36,6 +36,7 @@ jobs:
           mv "$(dirname "$tools")" "$root/build-tools/35.0.0"
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$root" "$root" >> "$GITHUB_ENV"
           unzip -q android-source.zip -d android-project
+          sed -i 's@mavenCentral()@maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }@g' android-project/settings.gradle
       - name: Build APK and verify its Android metadata
         working-directory: android-project
         run: |
