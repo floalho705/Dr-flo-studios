@@ -21,7 +21,20 @@ jobs:
           gradle-version: '8.13'
       - name: Prepare Android SDK and project
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+          set -euo pipefail
+          root="$RUNNER_TEMP/drflo-android-sdk"
+          mkdir -p "$root/platforms" "$root/build-tools" "$root/archives/platform" "$root/archives/tools"
+          curl --fail --retry 2 --location --silent --show-error https://dl.google.com/android/repository/platform-36_r02.zip -o "$root/archives/platform.zip"
+          curl --fail --retry 2 --location --silent --show-error https://dl.google.com/android/repository/build-tools_r35_linux.zip -o "$root/archives/tools.zip"
+          ( cd "$root/archives"; printf '%s\n' '2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576  platform.zip' '2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc  tools.zip' | sha1sum -c - )
+          unzip -q "$root/archives/platform.zip" -d "$root/archives/platform"
+          unzip -q "$root/archives/tools.zip" -d "$root/archives/tools"
+          platform=$(find "$root/archives/platform" -name android.jar -type f -print -quit)
+          tools=$(find "$root/archives/tools" -name zipalign -type f -print -quit)
+          test -n "$platform" && test -n "$tools"
+          mv "$(dirname "$platform")" "$root/platforms/android-36"
+          mv "$(dirname "$tools")" "$root/build-tools/35.0.0"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$root" "$root" >> "$GITHUB_ENV"
           unzip -q android-source.zip -d android-project
       - name: Build APK and verify its Android metadata
         working-directory: android-project
